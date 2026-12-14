@@ -142,7 +142,7 @@
         </div>
     </header>
 
-    <!-- Main Content Grid (Adaptive layout) -->
+    <!-- Main Content Grid -->
     <main class="max-w-7xl w-full mx-auto p-1.5 sm:p-2 md:p-3 flex-1 grid grid-cols-12 gap-2 md:gap-3 items-start h-[calc(100vh-2.5rem)] md:h-[calc(100vh-4rem)] overflow-hidden">
 
         <!-- Left Column: Unified Deduction Board -->
@@ -175,7 +175,7 @@
                     </div>
                 </div>
 
-                <!-- Table Header (Shows 說明 column on iPad/Desktop md:flex, hides on phone) -->
+                <!-- Table Header -->
                 <div class="grid grid-cols-12 gap-2 pb-1 border-b border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex-shrink-0">
                     <div class="hidden md:flex md:col-span-2 items-center gap-1 truncate">
                         <i class="fa-solid fa-list-check text-indigo-400"></i> 說明
@@ -186,8 +186,21 @@
                 </div>
 
                 <!-- Timeline / Deduction Display Container -->
-                <div id="current-equation-display" class="flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pt-1.5 pr-0.5">
-                    <!-- Rendered Deductions -->
+                <div id="current-equation-display" class="flex-1 overflow-y-auto space-y-2 pt-1.5 pr-0.5">
+                    
+                    <!-- Dynamic Equation Steps Container -->
+                    <div id="equation-steps-list" class="space-y-1.5 md:space-y-2">
+                        <!-- Rendered Deductions -->
+                    </div>
+
+                    <!-- JRPG Hero Canvas Banner (永遠緊貼在最後一行算式下方) -->
+                    <div id="hero-canvas-wrapper" class="mt-2 relative rounded-xl overflow-hidden border border-indigo-500/30 bg-slate-950/90 shadow-inner flex-shrink-0">
+                        <canvas id="hero-canvas" class="w-full h-20 md:h-24 block"></canvas>
+                        <div id="hero-status-tag" class="absolute top-1 left-2 text-[9px] md:text-[10px] font-bold text-indigo-200 bg-slate-900/85 px-2 py-0.5 rounded-md border border-indigo-500/30 backdrop-blur-sm flex items-center gap-1">
+                            <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> <span id="hero-state-text">勇者形態：Base Form</span>
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
@@ -370,7 +383,7 @@
         <span id="toast-msg">運算錯誤</span>
     </div>
 
-    <!-- Game Engine Logic -->
+    <!-- Game Engine Logic & JRPG Hero Canvas Animator -->
     <script>
         let lastFocusedInput = null;
 
@@ -521,6 +534,8 @@
                     showMedalUnlockModal(newlyUnlocked[0]);
                 }, 600);
             }
+
+            triggerHeroAction('VICTORY', '🏆 成功解出方程式！大勝利！', '#34d399');
         }
 
         function openMedalsModal() {
@@ -951,6 +966,7 @@
             return score;
         }
 
+        // Preset Problems Pool
         const LEVEL_PRESETS = {
             '1': [
                 { lhs: 'x + 3', rhs: '7' }, { lhs: 'x - 5', rhs: '12' }, { lhs: '2x', rhs: '10' },
@@ -965,11 +981,11 @@
                 { lhs: 'x/9', rhs: '5' }, { lhs: 'x + 30', rhs: '-15' }, { lhs: '9x', rhs: '81' }
             ],
             '2': [
-                { lhs: '2x + 5', rhs: '15' }, { lhs: '3x - 7', rhs: '14' }, { lhs: 'x/2 + 3', rhs: '8' },
-                { lhs: '4x - 9', rhs: '11' }, { lhs: '5 + 2x', rhs: '19' }, { lhs: '3x + 8', rhs: '23' },
-                { lhs: '5x - 6', rhs: '24' }, { lhs: 'x/3 - 4', rhs: '2' }, { lhs: '6x + 7', rhs: '31' },
-                { lhs: '2x - 11', rhs: '5' }, { lhs: '7x + 4', rhs: '-10' }, { lhs: 'x/4 + 5', rhs: '9' },
-                { lhs: '8 - 3x', rhs: '2' }, { lhs: '4x + 13', rhs: '1' }, { lhs: 'x/5 - 3', rhs: '4' },
+                { lhs: '2x + 5', rhs: '15' }, { lhs: '3x - 7', rhs: '13' }, { lhs: 'x/2 + 3', rhs: '8' },
+                { lhs: '4x - 9', rhs: '10' }, { lhs: '5 + 2x', rhs: '18' }, { lhs: '3x + 8', rhs: '23' },
+                { lhs: '5x - 6', rhs: '23' }, { lhs: 'x/3 - 4', rhs: '2' }, { lhs: '6x + 7', rhs: '32' },
+                { lhs: '2x - 11', rhs: '4' }, { lhs: '7x + 4', rhs: '-9' }, { lhs: 'x/4 + 5', rhs: '9' },
+                { lhs: '8 - 3x', rhs: '3' }, { lhs: '4x + 13', rhs: '2' }, { lhs: 'x/5 - 3', rhs: '4' },
                 { lhs: '9x - 15', rhs: '12' }, { lhs: '10 + 3x', rhs: '1' }, { lhs: '2x + 17', rhs: '25' },
                 { lhs: '5x - 18', rhs: '12' }, { lhs: 'x/6 + 2', rhs: '7' }, { lhs: '7x - 5', rhs: '16' },
                 { lhs: '12 - 4x', rhs: '0' }, { lhs: '3x + 14', rhs: '-1' }, { lhs: 'x/7 - 1', rhs: '3' },
@@ -977,9 +993,9 @@
                 { lhs: 'x/8 + 4', rhs: '10' }, { lhs: '4x - 21', rhs: '-5' }, { lhs: '5x + 12', rhs: '-13' }
             ],
             '3': [
-                { lhs: '3x + 2', rhs: 'x + 10' }, { lhs: '5x - 4', rhs: '2x + 11' }, { lhs: '4x + 7', rhs: '6x - 3' },
-                { lhs: 'x + 12', rhs: '3x + 2' }, { lhs: '7 - 2x', rhs: 'x + 1' }, { lhs: '6x + 5', rhs: '2x + 21' },
-                { lhs: '8x - 3', rhs: '3x + 22' }, { lhs: '5x + 9', rhs: '9x - 7' }, { lhs: '2x + 15', rhs: '5x + 3' },
+                { lhs: '3x + 2', rhs: 'x + 9' }, { lhs: '5x - 4', rhs: '2x + 10' }, { lhs: '4x + 7', rhs: '6x - 2' },
+                { lhs: 'x + 12', rhs: '3x + 3' }, { lhs: '7 - 2x', rhs: 'x + 2' }, { lhs: '6x + 5', rhs: '2x + 20' },
+                { lhs: '8x - 3', rhs: '3x + 21' }, { lhs: '5x + 9', rhs: '9x - 6' }, { lhs: '2x + 15', rhs: '5x + 4' },
                 { lhs: '7x - 8', rhs: '4x + 10' }, { lhs: '9x + 1', rhs: '6x + 19' }, { lhs: '3x - 10', rhs: '8x + 15' },
                 { lhs: '10x + 4', rhs: '7x + 25' }, { lhs: '4x - 12', rhs: 'x + 6' }, { lhs: '2x + 18', rhs: '7x - 2' },
                 { lhs: '5x + 3', rhs: '3x + 17' }, { lhs: '6x - 9', rhs: '2x + 15' }, { lhs: '11x + 2', rhs: '5x + 38' },
@@ -989,9 +1005,9 @@
                 { lhs: '10x - 6', rhs: '4x + 18' }, { lhs: '6x + 14', rhs: '8x - 2' }, { lhs: '15 - 4x', rhs: 'x + 5' }
             ],
             '4': [
-                { lhs: '2(x + 3)', rhs: '16' }, { lhs: '3(x - 2) + 4', rhs: '19' }, { lhs: '-2(x - 5)', rhs: '14' },
-                { lhs: '4 - (x + 2)', rhs: '7' }, { lhs: '-3(2x - 1)', rhs: '15' }, { lhs: '5(x + 1)', rhs: '25' },
-                { lhs: '2(3x - 4)', rhs: '10' }, { lhs: '4(x - 3) - 2', rhs: '18' }, { lhs: '6(x + 2)', rhs: '3x + 21' },
+                { lhs: '2(x + 3)', rhs: '15' }, { lhs: '3(x - 2) + 4', rhs: '20' }, { lhs: '-2(x - 5)', rhs: '13' },
+                { lhs: '4 - (2x + 2)', rhs: '7' }, { lhs: '-3(2x - 1)', rhs: '14' }, { lhs: '5(x + 1)', rhs: '24' },
+                { lhs: '2(3x - 4)', rhs: '11' }, { lhs: '4(x - 3) - 2', rhs: '17' }, { lhs: '6(x + 2)', rhs: '3x + 20' },
                 { lhs: '-4(x + 3)', rhs: '-20' }, { lhs: '3(2x + 5)', rhs: '27' }, { lhs: '7 - 2(x + 1)', rhs: '1' },
                 { lhs: '5(2x - 3)', rhs: '25' }, { lhs: '8 + 3(x - 4)', rhs: '11' }, { lhs: '-2(3x + 1)', rhs: '10' },
                 { lhs: '4(2x - 1)', rhs: '3(x + 2)' }, { lhs: '6 - (2x - 4)', rhs: '12' }, { lhs: '3(x + 4)', rhs: '2(x + 9)' },
@@ -1107,6 +1123,8 @@
                 state.solved = false;
                 state.pendingStep = null;
                 renderCurrentState();
+
+                triggerHeroAction('IDLE', '勇者狀態：待命', '#818cf8');
             } catch (err) {
                 showToast(`無法初始化方程式：${err.message}`);
             }
@@ -1247,6 +1265,23 @@
                 state.lhs = nextLHS;
                 state.rhs = nextRHS;
 
+                // 🎯 得分動作邏輯：
+                // 2分 -> 隨機物理斬擊 或 魔法攻擊
+                // 1分 -> 沒動作 (IDLE)
+                // 0分 -> 被擊中 (HIT)
+                if (stepScore === 2) {
+                    const isPhysical = Math.random() < 0.5;
+                    if (isPhysical) {
+                        triggerHeroAction('MELEE_ATTACK', '🗡️ +2 物理斬擊！ (Melee Sword Attack)', '#fbbf24');
+                    } else {
+                        triggerHeroAction('MAGIC_ATTACK', '🪄 +2 魔法攻擊！ (Spell Magic Attack)', '#38bdf8');
+                    }
+                } else if (stepScore === 1) {
+                    triggerHeroAction('IDLE', '➕ +1 穩步推進 (沒動作)', '#60a5fa');
+                } else {
+                    triggerHeroAction('HIT', '💥 0分 被擊中！ (Hit Reaction)', '#f87171');
+                }
+
                 if (state.isManualMode) {
                     state.pendingStep = {
                         active: true,
@@ -1382,13 +1417,10 @@
             renderCurrentState();
         }
 
-        /**
-         * Responsive Deductions Renderer
-         * Shows 2-Column layout (opLabel + Equation) on iPad/Desktop (md:), Stacked/Full-Width on Mobile
-         */
         function renderCurrentState() {
+            const stepsListEl = document.getElementById('equation-steps-list');
             const displayEl = document.getElementById('current-equation-display');
-            if (!displayEl) return;
+            if (!stepsListEl || !displayEl) return;
 
             document.getElementById('step-count-tag').innerText = `${state.history.length} 步驟`;
 
@@ -1437,7 +1469,6 @@
                 html += `
                     <div class="glass-card rounded-lg md:rounded-xl p-2 md:p-3 border border-slate-800 space-y-1.5 md:space-y-2 animate-fadeIn">
                         <div class="grid grid-cols-12 gap-2 items-center">
-                            <!-- iPad / Desktop Explanation Column (>= md) -->
                             <div class="hidden md:flex md:col-span-2 flex-col items-start gap-1 truncate">
                                 <div class="flex items-center gap-1 flex-wrap">
                                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -1450,7 +1481,6 @@
                                 <div class="text-[9px] md:text-xs text-slate-400 truncate w-full" title="${step.opLabel}">${step.opLabel}</div>
                             </div>
 
-                            <!-- Mobile Step Header (< md) -->
                             <div class="col-span-12 flex md:hidden items-center justify-between text-[10px] mb-0.5">
                                 <div class="flex items-center gap-1">
                                     <span class="px-1.5 py-0.2 rounded font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -1462,7 +1492,6 @@
                                 </div>
                             </div>
 
-                            <!-- Equation (Col span 12 on mobile, 10 on iPad/Desktop) -->
                             <div class="col-span-12 md:col-span-10 flex items-center justify-center text-base sm:text-lg md:text-xl font-math text-slate-200">
                                 <div class="flex-1 text-right pr-1 md:pr-2">${katex.renderToString(step.appliedLHSLaTeX)}</div>
                                 <div class="text-center font-bold px-1 text-amber-400">=</div>
@@ -1531,14 +1560,12 @@
                 `;
             });
 
-            displayEl.innerHTML = html;
-
             if (state.solved) {
                 const summaryInitialStr = `${katex.renderToString(stringToLaTeX(state.initialLHSStr))} = ${katex.renderToString(stringToLaTeX(state.initialRHSStr))}`;
                 const summaryFinalStr = `${katex.renderToString(state.lhs.toLaTeX())} = ${katex.renderToString(state.rhs.toLaTeX())}`;
                 const avgScore = state.history.length > 0 ? (totalScore / state.history.length).toFixed(1) : '0.0';
 
-                const successCardHTML = `
+                html += `
                     <div id="success-inline-card" class="glass-card rounded-xl p-3 md:p-4 border border-emerald-500/50 bg-emerald-950/20 text-center relative overflow-hidden animate-fadeIn glow-success mt-2">
                         <canvas id="confetti-canvas" class="absolute inset-0 pointer-events-none w-full h-full rounded-xl"></canvas>
                         <div class="relative z-10 flex flex-col items-center gap-1.5 md:gap-2">
@@ -1573,10 +1600,11 @@
                         </div>
                     </div>
                 `;
-
-                displayEl.innerHTML += successCardHTML;
             }
 
+            stepsListEl.innerHTML = html;
+
+            // 自動滾動至最新步驟與 Canvas 舞台
             displayEl.scrollTop = displayEl.scrollHeight;
 
             renderSmartSuggestions();
@@ -1926,6 +1954,7 @@
             state.pendingStep = null;
             renderCurrentState();
             showToast("已復原上一步");
+            triggerHeroAction('IDLE', '勇者狀態：復原步驟 (沒動作)', '#a855f7');
         }
 
         function resetEquation() {
@@ -1937,6 +1966,7 @@
             state.pendingStep = null;
             renderCurrentState();
             showToast("已重新開始此題");
+            triggerHeroAction('IDLE', '勇者狀態：重置準備 (待命)', '#818cf8');
         }
 
         function nextProblem() {
@@ -2032,10 +2062,325 @@
             animate();
         }
 
+        // =========================================================================
+        // 🧙‍♂️ JRPG HERO HTML5 CANVAS ANIMATION ENGINE (動態變身 + 物理/魔法/被擊中)
+        // =========================================================================
+        let heroState = 'IDLE'; // IDLE, MELEE_ATTACK, MAGIC_ATTACK, HIT, VICTORY
+        let heroActionTimeout = null;
+        let floatingTexts = [];
+        let magicProjectiles = [];
+
+        // 依據獲得獎章數量計算勇者形態：
+        // 0 ~ 1 個獎章: Base Form (普通階段)
+        // 2 ~ 3 個獎章: Super Form (超級形態 - 金髮)
+        // 4+ 個獎章: Ascended Super Form (超越超級形態 - 金髮 + 爆氣 + 電弧)
+        function getHeroFormLevel() {
+            const unlockedCount = stats.unlockedMedals ? stats.unlockedMedals.length : 0;
+            if (unlockedCount >= 4) return 2; // Ascended Super Form
+            if (unlockedCount >= 2) return 1; // Super Form
+            return 0; // Base Form
+        }
+
+        function initHeroCanvas() {
+            const canvas = document.getElementById('hero-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function resizeCanvas() {
+                canvas.width = canvas.clientWidth;
+                canvas.height = canvas.clientHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            let frame = 0;
+            let heroBaseX = 60;
+
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                const formLvl = getHeroFormLevel();
+                const groundY = canvas.height - 16;
+
+                // 1. 繪製 JRPG 戰鬥場景 (背景夜空、星光、地表)
+                ctx.fillStyle = '#0b1329';
+                ctx.fillRect(0, 0, canvas.width, groundY);
+
+                // 流星與星光
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                for (let i = 0; i < 18; i++) {
+                    let sx = (i * 55 + (frame * 0.3)) % canvas.width;
+                    let sy = (i * 11) % (groundY - 8);
+                    ctx.fillRect(sx, sy, 1.5, 1.5);
+                }
+
+                // 戰鬥地表
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(0, groundY, canvas.width, 16);
+                ctx.fillStyle = '#3b82f6';
+                ctx.fillRect(0, groundY, canvas.width, 2);
+
+                frame++;
+
+                // 2. 勇者姿態與偏移計算
+                let heroX = heroBaseX;
+                let offsetY = Math.sin(frame * 0.1) * 2;
+                let isStrikingSword = false;
+                let isCastingSpell = false;
+                let isHitReaction = false;
+
+                if (heroState === 'MELEE_ATTACK') {
+                    heroX += Math.sin(frame * 0.3) * 15 + 10;
+                    isStrikingSword = true;
+                } else if (heroState === 'MAGIC_ATTACK') {
+                    isCastingSpell = true;
+                } else if (heroState === 'HIT') {
+                    heroX -= 12 + Math.sin(frame * 0.5) * 4;
+                    isHitReaction = true;
+                } else if (heroState === 'VICTORY') {
+                    offsetY = Math.abs(Math.sin(frame * 0.25)) * 14;
+                }
+
+                const hy = groundY - 44 - offsetY;
+
+                // 3. 變身黃金氣焰與電弧特效 (Form 1 & Form 2)
+                if (formLvl >= 1) {
+                    ctx.save();
+                    ctx.translate(heroX + 14, hy + 22);
+
+                    // 金色氣焰 (Super Aura)
+                    let auraRadius = formLvl === 2 ? 30 + Math.sin(frame * 0.3) * 5 : 22 + Math.sin(frame * 0.2) * 3;
+                    let grad = ctx.createRadialGradient(0, 0, 4, 0, 0, auraRadius);
+                    grad.addColorStop(0, formLvl === 2 ? 'rgba(254, 240, 138, 0.95)' : 'rgba(250, 204, 21, 0.8)');
+                    grad.addColorStop(0.6, 'rgba(245, 158, 11, 0.4)');
+                    grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Ascended Form (Form 2) 獨有藍白色閃電電弧
+                    if (formLvl === 2 && frame % 2 === 0) {
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.lineWidth = 1.8;
+                        ctx.beginPath();
+                        let lx = (Math.random() - 0.5) * 36;
+                        let ly = (Math.random() - 0.5) * 44;
+                        ctx.moveTo(lx, ly);
+                        ctx.lineTo(lx + (Math.random() - 0.5) * 12, ly + (Math.random() - 0.5) * 12);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // 4. 繪製 JRPG 勇者角色繪圖 (根據形態變色)
+                ctx.save();
+                ctx.translate(heroX, hy);
+
+                if (isHitReaction) {
+                    ctx.rotate(-0.25); // 受擊傾斜
+                }
+
+                // 影子
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.beginPath();
+                ctx.ellipse(14, 44 + offsetY, 13, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 雙腿 / 長靴
+                ctx.fillStyle = '#78350f'; // 棕色長靴
+                ctx.fillRect(6, 32, 6, 12);
+                ctx.fillRect(16, 32, 6, 12);
+
+                // 藍色戰袍 / 上衣
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fillRect(4, 16, 20, 17);
+                ctx.fillStyle = '#93c5fd'; // 胸甲金屬光澤
+                ctx.fillRect(8, 18, 12, 6);
+
+                // 紅色領巾與長披風 (Red Cape)
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(0, 16, 6, 22); // 披風左側
+                ctx.fillRect(4, 13, 20, 4);  // 領巾
+
+                // 雙手動作
+                if (isCastingSpell) {
+                    // 魔法攻擊：雙手前推
+                    ctx.fillStyle = '#fca5a5';
+                    ctx.fillRect(22, 18, 8, 5);
+                } else {
+                    // 一般 / 物理手臂
+                    ctx.fillStyle = '#1e40af';
+                    ctx.fillRect(18, 18, 5, 10);
+                }
+
+                // 髮型顏色與樣式決定
+                let hairColor = '#1e293b'; // Base Form (黑髮)
+                let hairHighlight = '#475569';
+
+                if (formLvl === 1) {
+                    hairColor = '#facc15';     // Super Form (金髮)
+                    hairHighlight = '#fef08a';
+                } else if (formLvl === 2) {
+                    hairColor = '#fde047';     // Ascended Super Form (超級閃耀金髮)
+                    hairHighlight = '#ffffff';
+                }
+
+                // 臉部
+                ctx.fillStyle = '#fed7aa';
+                ctx.fillRect(7, 5, 14, 11);
+                // 眼睛
+                ctx.fillStyle = isHitReaction ? '#dc2626' : '#1e1b4b';
+                ctx.fillRect(16, 8, 3, 3);
+
+                // 刺蝟頭髮 (JRPG 經典動漫髮型)
+                ctx.fillStyle = hairColor;
+                ctx.fillRect(4, 0, 18, 7);   // 髮頂
+                ctx.fillRect(2, 3, 6, 8);    // 後髮
+                ctx.fillRect(20, 3, 4, 6);   // 前瀏海
+
+                // 怒髮衝冠 / Spiky Hair 刺角
+                ctx.beginPath();
+                ctx.moveTo(4, 2); ctx.lineTo(1, -6); ctx.lineTo(9, 1);
+                ctx.moveTo(10, 1); ctx.lineTo(12, -9); ctx.lineTo(16, 1);
+                ctx.moveTo(16, 1); ctx.lineTo(21, -5); ctx.lineTo(22, 5);
+                ctx.fill();
+
+                ctx.fillStyle = hairHighlight;
+                ctx.fillRect(8, 1, 4, 3);
+
+                // 物理揮劍 (Melee Sword Attack) 特效
+                if (isStrikingSword) {
+                    ctx.save();
+                    ctx.translate(22, 16);
+                    ctx.rotate(0.35 + Math.sin(frame * 0.4) * 0.6);
+
+                    // 寶劍
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.fillRect(0, -18, 4, 22);
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.fillRect(-2, 2, 8, 3);
+
+                    // 劍氣弧光
+                    ctx.strokeStyle = formLvl === 2 ? 'rgba(254, 240, 138, 0.95)' : 'rgba(56, 189, 248, 0.9)';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(10, -8, 26, -Math.PI * 0.5, Math.PI * 0.3);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 受擊閃紅 overlay (0分時)
+                if (isHitReaction) {
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.4)';
+                    ctx.fillRect(-2, -10, 30, 60);
+                }
+
+                ctx.restore();
+
+                // 5. 魔法光彈飛行粒子 (Spell Magic Attack 彈道)
+                if (isCastingSpell && frame % 4 === 0) {
+                    magicProjectiles.push({
+                        x: heroX + 30,
+                        y: hy + 20,
+                        vx: 7 + Math.random() * 2,
+                        size: formLvl === 2 ? 10 : 7,
+                        color: formLvl === 2 ? '#fef08a' : '#38bdf8',
+                        alpha: 1.0
+                    });
+                }
+
+                // 繪製與更新魔法彈
+                for (let i = magicProjectiles.length - 1; i >= 0; i--) {
+                    let mp = magicProjectiles[i];
+                    mp.x += mp.vx;
+                    mp.alpha -= 0.015;
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, mp.alpha);
+                    ctx.shadowColor = mp.color;
+                    ctx.shadowBlur = 10;
+                    ctx.fillStyle = mp.color;
+                    ctx.beginPath();
+                    ctx.arc(mp.x, mp.y, mp.size, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 光束尾跡
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(mp.x - 14, mp.y - mp.size / 2, 14, mp.size);
+                    ctx.restore();
+
+                    if (mp.x > canvas.width || mp.alpha <= 0) {
+                        magicProjectiles.splice(i, 1);
+                    }
+                }
+
+                // 6. 浮空文字渲染
+                for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                    let ft = floatingTexts[i];
+                    ft.y -= 0.8;
+                    ft.alpha -= 0.015;
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, ft.alpha);
+                    ctx.font = '900 13px Outfit, sans-serif';
+                    ctx.fillStyle = ft.color;
+                    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+                    ctx.shadowBlur = 4;
+                    ctx.fillText(ft.text, ft.x, ft.y);
+                    ctx.restore();
+
+                    if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+                }
+
+                // 更新形態標籤狀態
+                const formNames = ['Base Form (普通)', 'Super Form (超級金髮)', 'Ascended Super Form (超越超級)'];
+                const textEl = document.getElementById('hero-state-text');
+                if (textEl && heroState === 'IDLE') {
+                    textEl.innerText = `勇者形態：${formNames[formLvl]}`;
+                    textEl.style.color = formLvl === 2 ? '#fde047' : (formLvl === 1 ? '#facc15' : '#818cf8');
+                }
+
+                requestAnimationFrame(render);
+            }
+
+            render();
+        }
+
+        function triggerHeroAction(action, statusText, color) {
+            heroState = action;
+            const textEl = document.getElementById('hero-state-text');
+            if (textEl) {
+                textEl.innerText = statusText;
+                textEl.style.color = color || '#818cf8';
+            }
+
+            const canvas = document.getElementById('hero-canvas');
+            if (canvas) {
+                floatingTexts.push({
+                    text: statusText,
+                    x: Math.min(canvas.width - 160, Math.max(40, canvas.width / 2 - 50)),
+                    y: canvas.height / 2,
+                    alpha: 1.0,
+                    color: color || '#fbbf24'
+                });
+            }
+
+            if (heroActionTimeout) clearTimeout(heroActionTimeout);
+
+            if (action !== 'VICTORY') {
+                heroActionTimeout = setTimeout(() => {
+                    heroState = 'IDLE';
+                }, 2500);
+            }
+        }
+
         window.onload = function() {
             loadStats();
             updateManualToggleUI();
             setLevel('1');
+            initHeroCanvas();
         };
     </script>
 </body>
